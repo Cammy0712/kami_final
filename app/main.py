@@ -37,3 +37,5 @@ def reminder_worker():
     while True:
         try:
             now = datetime.now(ZoneInfo("Asia/Taipei"))
+            current_time = now.strftime("%H:%M")
+            today = now.strftime("%Y-%m-%d")
