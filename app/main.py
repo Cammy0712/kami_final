@@ -221,15 +221,22 @@ def get_user_reminders(user_id: str):
 
     return response.data
 
-def delete_reminder(reminder_id: int):
+
+def delete_reminder(user_id: str, reminder_id: int):
+
+    if not user_id:
+        raise ValueError("Missing user_id")
+
     response = (
         supabase.table("reminders")
         .delete()
         .eq("id", reminder_id)
+        .eq("user_id", user_id)
         .execute()
     )
 
     return response.data
+
 
 def format_drug_reply(drug: dict):
     return (
