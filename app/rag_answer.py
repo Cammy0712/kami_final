@@ -35,7 +35,7 @@ def build_context(drugs):
 def build_system_prompt(user_question: str):
     skill_name, skill = get_skill(user_question)
 
-    print(f"[Skill Router] Selected: {skill_name}")
+    print(f"[Skill Router] Selected: {skill_name}", flush=True)
 
     return f"""
 你是小幫熊 Kami，一位 AI 健康與藥品資訊助理。
