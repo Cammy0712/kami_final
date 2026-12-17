@@ -272,7 +272,69 @@ def format_nhi_reply(drugs: list):
 
     return "\n\n──────────\n\n".join(replies)
 
+
 def build_integrated_drug_reply(user_text: str):
+
+    nhi_data = search_nhi_drug(user_text) or []
+
+    reply_parts = []
+
+    if nhi_data:
+        reply_parts.append(
+            format_nhi_reply(nhi_data)
+        )
+
+    openfda_data = search_openfda_drug(user_text)
+
+    validation = (
+        openfda_data.get("validation") or {}
+        if openfda_data else {}
+    )
+
+    if (
+        openfda_data
+        and validation.get("status") == "matched"
+        and validation.get("safe_to_use") is True
+    ):
+
+        print(
+            "[Drug Query] Verified source accepted",
+            flush=True
+        )
+
+        ai_summary = summarize_openfda_answer(
+            user_text,
+            openfda_data
+        )
+
+        reply_parts.append(
+            "🤖 AI 藥品摘要\n\n"
+            f"{ai_summary}"
+        )
+
+    else:
+
+        print(
+            "[Drug Query] No verified source",
+            flush=True
+        )
+
+        reply_parts.append(
+            "🛡️ 藥品安全驗證\n\n"
+            "目前未取得通過有效成分驗證的 "
+            "OpenFDA 藥品資料。\n\n"
+            "為避免提供錯誤資訊，"
+            "小幫熊暫不產生 AI 藥品摘要。\n\n"
+            "這不代表該藥品不存在，"
+            "建議確認完整藥名及有效成分，"
+            "或向醫師、藥師詢問。"
+        )
+
+    return (
+        "\n\n====================\n\n"
+        .join(reply_parts)
+    )
+
     nhi_data = search_nhi_drug(user_text)
 
     reply_parts = []
