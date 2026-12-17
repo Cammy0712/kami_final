@@ -675,7 +675,9 @@ def handle_message(event):
             else:
                 reminder_id = reminders[index]["id"]
 
-                                deleted = delete_reminder(user_id, reminder_id)
+                                                deleted = delete_reminder(user_id, reminder_id)
+                if not deleted:
+                    raise ValueError("Reminder not deleted")
                 if not deleted:
                     raise ValueError("Reminder not deleted")
 
