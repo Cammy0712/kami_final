@@ -678,8 +678,6 @@ def handle_message(event):
                 deleted = delete_reminder(user_id, reminder_id)
                 if not deleted:
                     raise ValueError("Reminder not deleted")
-                if not deleted:
-                    raise ValueError("Reminder not deleted")
 
                 remain = get_user_reminders(user_id)
 
