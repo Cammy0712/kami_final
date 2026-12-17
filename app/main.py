@@ -335,8 +335,6 @@ def build_integrated_drug_reply(user_text: str):
         .join(reply_parts)
     )
 
-    nhi_data = search_nhi_drug(user_text)
-
     reply_parts = []
 
     if len(nhi_data) > 0:
