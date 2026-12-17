@@ -3,7 +3,7 @@ from openai import OpenAI
 from app.config import OPENAI_API_KEY
 from app.supabase_client import supabase
 from app.openfda_client import search_openfda_drug
-from app.skill_loader import load_skill
+from app.skill_router import get_skill
 
 client = OpenAI(api_key=OPENAI_API_KEY)
 
@@ -32,14 +32,18 @@ def build_context(drugs):
     return context
 
 
-def build_system_prompt():
-    skill = load_skill("drug_query")
+def build_system_prompt(user_question: str):
+    skill_name, skill = get_skill(user_question)
+
+    print(f"[Skill Router] Selected: {skill_name}")
 
     return f"""
 你是小幫熊 Kami，一位 AI 健康與藥品資訊助理。
 請使用繁體中文回答。
 
-以下是你必須遵循的 Drug Query Skill：
+目前選擇的技能：{skill_name}
+
+以下是你必須遵循的技能規範：
 
 {skill}
 
@@ -58,7 +62,7 @@ def build_system_prompt():
 
 
 def answer_question(user_question: str) -> str:
-    system_prompt = build_system_prompt()
+    system_prompt = build_system_prompt(user_question)
 
     drugs = get_all_drugs()
     context = build_context(drugs)
@@ -101,7 +105,7 @@ def summarize_openfda_answer(
     drug_data: dict
 ) -> str:
 
-    system_prompt = build_system_prompt()
+    system_prompt = build_system_prompt(user_question)
 
     prompt = f"""
 請根據以下 OpenFDA 參考資料回答使用者問題。
