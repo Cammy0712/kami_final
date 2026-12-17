@@ -3,6 +3,7 @@ from app.supabase_client import supabase
 from app.rag_answer import answer_question, summarize_openfda_answer
 from app.openfda_client import search_openfda_drug
 from app.tools.drug_validator import validate_drug_name
+from app.conversation_state import set_state, get_state, clear_state
 from app.task_workflow import task_workflow
 import threading
 import time
