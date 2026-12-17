@@ -335,39 +335,6 @@ def build_integrated_drug_reply(user_text: str):
         .join(reply_parts)
     )
 
-    reply_parts = []
-
-    if len(nhi_data) > 0:
-        reply_parts.append(format_nhi_reply(nhi_data))
-
-    openfda_data = search_openfda_drug(user_text)
-
-    if not openfda_data and len(nhi_data) > 0:
-        ingredient = nhi_data[0].get("ingredient", "")
-        keyword = ingredient.split()[0]
-
-        if keyword:
-            openfda_data = search_openfda_drug(keyword)
-
-    if openfda_data:
-        ai_summary = summarize_openfda_answer(user_text, openfda_data)
-
-        reply_parts.append(
-            "🤖 AI 藥品摘要\n\n"
-            f"{ai_summary}"
-        )
-    else:
-        ai_answer = answer_question(
-            f"請根據藥品資料簡短說明 {user_text} 的用途、副作用與注意事項。"
-        )
-
-        reply_parts.append(
-            "🤖 AI 藥品摘要\n\n"
-            f"{ai_answer}"
-        )
-
-    return "\n\n====================\n\n".join(reply_parts)
-
 def candidate_message(candidates):
     lines = ["🐻 找到相似藥品，請確認：", ""]
     lines.extend(f"{i}. {name}" for i, name in enumerate(candidates, 1))
