@@ -3,7 +3,7 @@ from app.supabase_client import supabase
 from app.rag_answer import answer_question, summarize_openfda_answer
 from app.openfda_client import search_openfda_drug
 from app.tools.drug_validator import validate_drug_name
-from app.conversation_state import set_state, get_state, clear_state
+from app.task_workflow import task_workflow
 import threading
 import time
 from datetime import datetime
@@ -273,7 +273,79 @@ def format_nhi_reply(drugs: list):
     return "\n\n──────────\n\n".join(replies)
 
 
-def build_integrated_drug_reply(user_text: str):
+
+def build_integrated_drug_reply(result: dict):
+
+    status = result.get("status")
+    data = result.get("data") or {}
+
+    if status == "unverified":
+        return (
+            "🛡️ 藥品安全驗證\n\n"
+            "目前未取得通過有效成分驗證的 "
+            "OpenFDA 藥品資料。\n\n"
+            "為避免提供錯誤資訊，"
+            "小幫熊暫不產生 AI 藥品摘要。\n\n"
+            "這不代表該藥品不存在，"
+            "建議確認完整藥名及有效成分，"
+            "或向醫師、藥師詢問。"
+        )
+
+    if status != "completed":
+        return "目前無法完成藥品查詢，請稍後再試。"
+
+    drug_name = data.get("drug_name")
+    openfda_data = data.get("drug_data") or {}
+    validation = openfda_data.get("validation") or {}
+
+    if (
+        not drug_name
+        or validation.get("status") != "matched"
+        or validation.get("safe_to_use") is not True
+        or not openfda_data.get("active_ingredients")
+    ):
+        return (
+            "🛡️ 藥品資料未通過安全驗證，"
+            "暫不提供 AI 藥品摘要。"
+        )
+
+    reply_parts = []
+
+    try:
+        nhi_data = search_nhi_drug(drug_name) or []
+
+        if nhi_data:
+            reply_parts.append(
+                format_nhi_reply(nhi_data)
+            )
+
+    except Exception as error:
+        print(
+            f"[NHI Query] {type(error).__name__}",
+            flush=True
+        )
+
+    print(
+        "[Drug Query] Workflow verified source accepted",
+        flush=True
+    )
+
+    ai_summary = summarize_openfda_answer(
+        drug_name,
+        openfda_data
+    )
+
+    reply_parts.append(
+        "🤖 AI 藥品摘要\n\n"
+        f"{ai_summary}"
+    )
+
+    return "\n\n====================\n\n".join(
+        reply_parts
+    )
+
+
+
 
     nhi_data = search_nhi_drug(user_text) or []
 
@@ -344,6 +416,31 @@ def candidate_message(candidates):
 
 
 def confirmed_drug_reply(name):
+
+    try:
+
+        result = task_workflow.execute_drug_query(name)
+
+        if result.get("status") in (
+            "completed",
+            "unverified"
+        ):
+            return build_integrated_drug_reply(result)
+
+        return (
+            "目前無法確認所選藥品，"
+            "請重新輸入完整藥名。"
+        )
+
+    except Exception as error:
+
+        print(
+            f"[Drug Query] {type(error).__name__}",
+            flush=True
+        )
+
+        return "目前無法完成藥品查詢，請稍後再試。"
+
     try:
         return build_integrated_drug_reply(name)
     except Exception as error:
@@ -352,6 +449,66 @@ def confirmed_drug_reply(name):
 
 
 def handle_drug_query(user_id, user_text):
+
+    try:
+
+        result = task_workflow.execute_drug_query(
+            user_text
+        )
+
+        status = result.get("status")
+        data = result.get("data") or {}
+
+        print(
+            f"[Drug Query] Workflow status: {status}",
+            flush=True
+        )
+
+        if status in ("completed", "unverified"):
+            return build_integrated_drug_reply(result)
+
+        if status == "confirmation_required":
+
+            candidates = data.get("candidates") or []
+
+            if candidates:
+
+                set_state(
+                    user_id,
+                    "drug_query",
+                    "awaiting_confirmation",
+                    {"candidates": candidates}
+                )
+
+                return candidate_message(candidates)
+
+            return "請重新輸入完整藥品名稱。"
+
+        if status == "not_found":
+
+            return (
+                "目前藥名驗證資料庫找不到符合的藥品。"
+                "請確認藥袋上的名稱或英文成分後重新輸入。"
+                "這不代表該藥品不存在。"
+            )
+
+        if not user_text.strip():
+            return "請輸入藥品名稱。"
+
+        return (
+            "目前無法完成藥品驗證或查詢，"
+            "請稍後再試。"
+        )
+
+    except Exception as error:
+
+        print(
+            f"[Drug Query] {type(error).__name__}",
+            flush=True
+        )
+
+        return "目前無法完成藥品查詢，請稍後再試。"
+
     result = validate_drug_name(user_text)
     status = result["status"]
     print(f"[Drug Validator] Status: {status}", flush=True)
