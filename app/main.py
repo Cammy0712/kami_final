@@ -99,13 +99,13 @@ def home():
     return {"message": "Drug LINE Bot API is running"}
 
 
-@app.get("/drugs")
+#@app.get("/drugs")
 def get_drugs():
     response = supabase.table("drugs").select("*").execute()
     return response.data
 
 
-@app.get("/search/{drug_name}")
+#@app.get("/search/{drug_name}")
 def search_drug(drug_name: str):
     data = search_drug_from_supabase(drug_name)
 
@@ -120,25 +120,25 @@ def search_drug(drug_name: str):
     return []
 
 
-@app.get("/ask")
+#@app.get("/ask")
 def ask(q: str):
     answer = answer_question(q)
     return {"question": q, "answer": answer}
 
 
-@app.get("/reminders")
+#@app.get("/reminders")
 def get_reminders():
     response = supabase.table("reminders").select("*").execute()
     return response.data
 
 
-@app.get("/debug")
+#@app.get("/debug")
 def debug():
     import os
     return {"supabase_url": os.getenv("SUPABASE_URL")}
 
 
-@app.post("/add_reminder")
+#@app.post("/add_reminder")
 def add_reminder(
     user_id: str,
     drug_name: str,
